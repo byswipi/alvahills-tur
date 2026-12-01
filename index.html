@@ -37,9 +37,9 @@ a{color:inherit}
 .world{position:absolute}
 .world img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
 .view.leave{animation:leave .7s cubic-bezier(.6,0,.3,1) forwards;pointer-events:none}
-.view.enter{animation:enter .8s cubic-bezier(.2,.7,.2,1)}
+.view.enter{animation:enter .65s cubic-bezier(.25,.6,.3,1)}
 @keyframes leave{to{opacity:0;transform:scale(1.12)}}
-@keyframes enter{from{opacity:0;transform:scale(1.05)}}
+@keyframes enter{from{opacity:0;transform:scale(1.035)}}
 .shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.6) 0,rgba(10,10,10,0) 20%,rgba(10,10,10,0) 48%,rgba(10,10,10,.88) 100%)}
 video.tv{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .7s ease}
 video.tv.on{transition:opacity .2s}
@@ -47,7 +47,7 @@ video.tv.on{opacity:1}
 
 /* hotspots */
 .spots{position:absolute;inset:0;z-index:3}
-.hs{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(12,12,12,.62);font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,background .2s,color .2s;opacity:0;animation:pop .5s .55s forwards}
+.hs{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(12,12,12,.62);font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,background .2s,color .2s;opacity:0;animation:pop .45s .4s forwards}
 .hs::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);animation:pulse 2.6s 3;pointer-events:none;opacity:0;will-change:transform,opacity}
 .hs.room{border-color:var(--oak);box-shadow:0 0 0 3px rgba(220,156,56,.35)}
 .hs.arrow{background:#fff;color:#111111;font-size:17px}
@@ -270,14 +270,7 @@ const CONFIG = {
   waText: 'Halo AlvaHills Villa Malang, saya mau tanya ketersediaan villa.',
   // Klip KEDATANGAN per ruang (disarankan): diputar setiap kali masuk ruang itu, dari mana pun.
   // Frame terakhir klip = foto ruang itu, jadi perpindahan ke foto diam mulus.
-  arrivals: {
-    'kedatangan': 'video/arrive-kedatangan.mp4',
-    'teras': 'video/arrive-teras.mp4',
-    'lantai-1': 'video/arrive-lantai-1.mp4',
-    'lantai-2': 'video/arrive-lantai-2.mp4',
-    'lantai-3': 'video/arrive-lantai-3.mp4', // 0–3 dtk + lebur ke foto
-    'lantai-4': 'video/arrive-lantai-4.mp4',
-  },
+  arrivals: {},  // klip video dimatikan; perpindahan pakai crossfade foto
   // Klip transisi antar dua ruang (opsional, menang dari arrivals). Kunci "dari>ke".
   transitions: {
     // 'kedatangan>teras': 'video/kedatangan-teras.mp4',
@@ -530,10 +523,10 @@ async function go(id, first){
   cur = s;
   view = build(s);
   if (v) view.classList.remove('enter');
+  try { await view.querySelector('img').decode(); } catch (e) {}
   stage.insertBefore(view, $('.shade'));
   layout(view, s, true);
-  try { await view.querySelector('img').decode(); } catch (e) {}
-  if (old) { old.classList.add('leave'); setTimeout(() => old.remove(), 750); }
+  if (old) { old.style.pointerEvents = 'none'; setTimeout(() => old.remove(), 700); }
   if (v) { const vv = v; requestAnimationFrame(() => vv.classList.remove('on')); setTimeout(() => vv.pause(), 800); }
   renderUI(s);
   if (!first) history.replaceState(null, '', '#' + s.id);
