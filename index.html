@@ -122,6 +122,17 @@ body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,
 .btn{flex:1 1 150px;min-height:48px;border-radius:999px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700;display:grid;place-items:center;text-decoration:none;padding:0 16px;text-align:center}
 .btn.pri{background:#fff;color:#111111;border-color:#fff}
 
+/* zoom foto */
+.gal img{cursor:zoom-in}
+.zoomb{position:absolute;top:12px;left:12px}
+.lb{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.95);display:none;overflow:hidden;touch-action:none;user-select:none}
+.lb.on{display:block}
+.lb img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;cursor:grab;-webkit-user-drag:none}
+.lb img.drag{cursor:grabbing}
+.lbbar{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:14px;display:flex;gap:8px}
+.lbtip{position:absolute;z-index:2;left:50%;bottom:calc(20px + var(--safe-b));transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:rgba(20,20,20,.8);font-size:13px;color:var(--mute);white-space:nowrap;pointer-events:none;transition:opacity .5s}
+.lbtip.off{opacity:0}
+@media (max-width:899px){.lbbar .zin,.lbbar .zout{display:none}}
 /* info panel */
 .info .sbody{padding-top:22px}
 .info .x{position:absolute;top:14px;right:14px}
@@ -210,12 +221,18 @@ body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,
 <button class="pan l off" id="panL" aria-label="Geser ke kiri">‹</button>
 <button class="pan r off" id="panR" aria-label="Geser ke kanan">›</button>
 <div class="scrim" id="scrim"></div>
+<div class="lb" id="lb" role="dialog" aria-label="Foto diperbesar">
+  <img id="lbImg" alt="">
+  <div class="lbbar"><button class="iconb zout" id="zout" aria-label="Perkecil">−</button><button class="iconb zin" id="zin" aria-label="Perbesar">+</button><button class="iconb" id="lbx" aria-label="Tutup">✕</button></div>
+  <div class="lbtip" id="lbtip">Cubit, scroll, atau ketuk 2× untuk zoom</div>
+</div>
 
 <aside class="sheet card" id="card" aria-label="Detail" aria-hidden="true">
   <span class="grab"></span>
   <div class="media">
     <div class="gal" id="gal"></div>
     <button class="iconb x" data-close aria-label="Tutup">✕</button>
+    <button class="iconb zoomb" id="zoomb" aria-label="Perbesar foto">⤢</button>
     <div class="galnav" id="galnav"><button class="iconb" id="gp" aria-label="Foto sebelumnya">‹</button><button class="iconb" id="gn" aria-label="Foto berikutnya">›</button></div>
     <div class="count" id="count"></div>
   </div>
@@ -494,7 +511,7 @@ async function go(id, first){
   let v = null;
   if (url) {
     v = clipEl(url);
-    v.currentTime = 0; v.playbackRate = 2;
+    v.currentTime = 0; v.playbackRate = 1;
     v.style.objectPosition = ((s.fx ?? .5) * 100) + '% 50%';
     if (view) view.classList.add('leave');
     let late = false;
@@ -580,6 +597,62 @@ const slide = d => gal.scrollTo({ left: gal.scrollLeft + d * gal.clientWidth, be
 $('#gp').addEventListener('click', () => slide(-1));
 $('#gn').addEventListener('click', () => slide(1));
 
+/* zoom foto (lightbox) */
+const lb = $('#lb'), li = $('#lbImg'), tip = $('#lbtip');
+let Z = { s:1, x:0, y:0, bw:0, bh:0 };
+function zApply(){
+  const W = innerWidth, H = innerHeight, w = Z.bw * Z.s, h = Z.bh * Z.s;
+  Z.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, Z.x));
+  Z.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, Z.y));
+  li.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;
+}
+function zTo(ns, px, py){
+  ns = Math.min(5, Math.max(1, ns));
+  Z.x = px - (px - Z.x) * ns / Z.s; Z.y = py - (py - Z.y) * ns / Z.s; Z.s = ns; zApply();
+}
+function zFit(){
+  const W = innerWidth, H = innerHeight, k = Math.min(W / li.naturalWidth, H / li.naturalHeight);
+  Z = { s:1, x:0, y:0, bw: li.naturalWidth * k, bh: li.naturalHeight * k };
+  li.style.width = Z.bw + 'px'; li.style.height = Z.bh + 'px'; zApply();
+}
+function openZoom(src){
+  li.onload = zFit; li.src = src; if (li.complete && li.naturalWidth) zFit();
+  lb.classList.add('on'); tip.classList.remove('off'); setTimeout(() => tip.classList.add('off'), 2500);
+}
+function closeZoom(){ lb.classList.remove('on'); }
+gal.addEventListener('click', e => { const im = e.target.closest('img'); if (im) openZoom(im.src); });
+$('#zoomb').addEventListener('click', () => { const im = gal.children[Math.round(gal.scrollLeft / (gal.clientWidth || 1))]; if (im) openZoom(im.src); });
+$('#lbx').addEventListener('click', closeZoom);
+$('#zin').addEventListener('click', () => zTo(Z.s * 1.5, innerWidth / 2, innerHeight / 2));
+$('#zout').addEventListener('click', () => zTo(Z.s / 1.5, innerWidth / 2, innerHeight / 2));
+lb.addEventListener('wheel', e => { e.preventDefault(); zTo(Z.s * Math.exp(-e.deltaY * .0025), e.clientX, e.clientY); }, { passive:false });
+const ptrs = new Map(); let pinch = null, lastTap = 0, moved = false;
+lb.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  lb.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY }); moved = false; li.classList.add('drag');
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: Z.s }; }
+});
+lb.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+  if (ptrs.size === 2 && pinch) {
+    const [a, b] = [...ptrs.values()];
+    zTo(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+  } else if (ptrs.size === 1) { Z.x += dx; Z.y += dy; zApply(); }
+});
+const ptrEnd = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) li.classList.remove('drag');
+  if (!moved && e.type === 'pointerup' && !e.target.closest('button')) {
+    const now = Date.now();
+    if (now - lastTap < 300) { zTo(Z.s > 1.2 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; }
+    else { lastTap = now; if (Z.s === 1 && e.target === lb) setTimeout(() => { if (lastTap === now) closeZoom(); }, 300); }
+  }
+};
+lb.addEventListener('pointerup', ptrEnd); lb.addEventListener('pointercancel', ptrEnd);
+addEventListener('resize', () => { if (lb.classList.contains('on')) zFit(); });
+
 /* swipe down to close sheet (HP) */
 for (const el of [card, info]) {
   let y0 = null;
@@ -588,6 +661,7 @@ for (const el of [card, info]) {
 }
 
 document.addEventListener('keydown', e => {
+  if (lb.classList.contains('on')) { if (e.key === 'Escape') closeZoom(); return; }
   if (e.key === 'Escape') return closeAll();
   if (card.classList.contains('open') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return slide(e.key === 'ArrowLeft' ? -1 : 1);
   if (!cur) return;
