@@ -41,12 +41,13 @@ a{color:inherit}
 @keyframes leave{to{opacity:0;transform:scale(1.12)}}
 @keyframes enter{from{opacity:0;transform:scale(1.05)}}
 .shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.6) 0,rgba(10,10,10,0) 20%,rgba(10,10,10,0) 48%,rgba(10,10,10,.88) 100%)}
-video.tv{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s}
+video.tv{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .7s ease}
+video.tv.on{transition:opacity .2s}
 video.tv.on{opacity:1}
 
 /* hotspots */
 .spots{position:absolute;inset:0;z-index:3}
-.hs{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(12,12,12,.62);font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,background .2s,color .2s;opacity:0;animation:pop .45s .3s forwards}
+.hs{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(12,12,12,.62);font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,background .2s,color .2s;opacity:0;animation:pop .5s .55s forwards}
 .hs::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);animation:pulse 2.6s 3;pointer-events:none;opacity:0;will-change:transform,opacity}
 .hs.room{border-color:var(--oak);box-shadow:0 0 0 3px rgba(220,156,56,.35)}
 .hs.arrow{background:#fff;color:#111111;font-size:17px}
@@ -54,7 +55,7 @@ video.tv.on{opacity:1}
 .hs .lbl{position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);white-space:nowrap;padding:7px 12px;border-radius:999px;background:rgba(12,12,12,.82);color:var(--ink);font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s}
 .hs.flip .lbl{left:auto;right:calc(100% + 10px);transform:translate(4px,-50%)}
 .hs:hover .lbl,.hs:focus-visible .lbl{opacity:1;transform:translate(0,-50%)}
-@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1}}
+@keyframes pop{from{opacity:0}to{opacity:1}}
 @keyframes pulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.55);opacity:0}}
 
 /* top bar */
@@ -413,7 +414,7 @@ function build(s){
     sp.append(b);
   });
   w.append(im, sp); v.append(w);
-  v.addEventListener('scroll', updatePan, { passive:true });
+  v.addEventListener('scroll', () => { updatePan(); avoidSoon(); }, { passive:true });
   v.addEventListener('touchstart', () => { swiped = true; hint.classList.add('off'); }, { passive:true });
   return v;
 }
@@ -433,6 +434,36 @@ $('#startTour').addEventListener('click', () => go('teras'));
 
 let swiped = false;
 const panL = $('#panL'), panR = $('#panR');
+function avoidUI(){
+  if (!view) return;
+  const blockers = [rail, ...document.querySelectorAll('.top > *'), panL, panR, document.body.classList.contains('room') ? null : $('#hero')]
+    .filter(el => el && getComputedStyle(el).display !== 'none' && !el.classList.contains('off'))
+    .map(el => el.getBoundingClientRect());
+  const W = innerWidth, pad = 8;
+  view.querySelectorAll('.hs').forEach(b => {
+    b.style.translate = '0 0';
+    const r = b.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    let dx = 0, dy = 0;
+    const H = innerHeight;
+    if (!mq.matches) { if (r.right > W - 6) dx = W - 6 - r.right; else if (r.left < 6) dx = 6 - r.left; }
+    if (r.bottom > H - 6) dy = H - 6 - r.bottom;
+    if (mq.matches && (r.right < 0 || r.left > W)) return;
+    for (const k of blockers) {
+      const hitX = r.right + dx > k.left - pad && r.left + dx < k.right + pad;
+      const hitY = r.bottom + dy > k.top - pad && r.top + dy < k.bottom + pad;
+      if (!hitX || !hitY) continue;
+      const toLeft = k.left - pad - (r.right + dx), toRight = k.right + pad - (r.left + dx);
+      const toUp = k.top - pad - (r.bottom + dy), toDown = k.bottom + pad - (r.top + dy);
+      const opts = [[toLeft,0],[toRight,0],[0,toUp],[0,toDown]].filter(([x,y]) =>
+        r.left + dx + x > 4 && r.right + dx + x < W - 4 && r.top + dy + y > 4);
+      const [x, y] = opts.sort((a, b) => Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]))[0] || [0, 0];
+      dx += x; dy += y;
+    }
+    if (dx || dy) b.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
+  });
+}
+let avRaf = 0;
+const avoidSoon = () => { cancelAnimationFrame(avRaf); avRaf = requestAnimationFrame(avoidUI); };
 function updatePan(){
   if (!mq.matches || !view) { panL.classList.add('off'); panR.classList.add('off'); return; }
   const max = view.scrollWidth - view.clientWidth;
@@ -463,7 +494,7 @@ async function go(id, first){
   let v = null;
   if (url) {
     v = clipEl(url);
-    v.currentTime = 0; v.playbackRate = 1.25;
+    v.currentTime = 0; v.playbackRate = 2;
     v.style.objectPosition = ((s.fx ?? .5) * 100) + '% 50%';
     if (view) view.classList.add('leave');
     let late = false;
@@ -484,19 +515,21 @@ async function go(id, first){
   if (v) view.classList.remove('enter');
   stage.insertBefore(view, $('.shade'));
   layout(view, s, true);
+  try { await view.querySelector('img').decode(); } catch (e) {}
   if (old) { old.classList.add('leave'); setTimeout(() => old.remove(), 750); }
-  if (v) { const vv = v; setTimeout(() => { vv.classList.remove('on'); vv.pause(); }, 80); }
+  if (v) { const vv = v; requestAnimationFrame(() => vv.classList.remove('on')); setTimeout(() => vv.pause(), 800); }
   renderUI(s);
   if (!first) history.replaceState(null, '', '#' + s.id);
   setTimeout(() => busy = false, first ? 0 : 450);
   updatePan();
+  avoidUI(); setTimeout(avoidUI, 500);
   if (mq.matches && !swiped && view.scrollWidth > view.clientWidth + 40) {
     // tunjukkan petunjuk + 'intip' geser kecil sampai pengunjung pernah menggeser sendiri
     hint.classList.remove('off');
-    clearTimeout(go.ht); go.ht = setTimeout(() => hint.classList.add('off'), 2800);
+    clearTimeout(go.ht); go.ht = setTimeout(() => hint.classList.add('off'), 3200);
     const vv = view;
-    setTimeout(() => { if (!swiped && vv === view) vv.scrollBy({ left: 70, behavior:'smooth' }); }, 700);
-    setTimeout(() => { if (!swiped && vv === view) vv.scrollBy({ left: -70, behavior:'smooth' }); }, 1400);
+    setTimeout(() => { if (!swiped && vv === view) vv.scrollBy({ left: 70, behavior:'smooth' }); }, 1300);
+    setTimeout(() => { if (!swiped && vv === view) vv.scrollBy({ left: -70, behavior:'smooth' }); }, 2000);
   }
   // siapkan foto + klip ruang tujuan setelah ruang ini tampil
   setTimeout(() => s.spots.filter(p => p.go).forEach(p => {
@@ -562,7 +595,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp' || e.key === 'ArrowRight') go(TABS[(i + 1) % TABS.length].id);
   if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') go(TABS[(i - 1 + TABS.length) % TABS.length].id);
 });
-const ro = new ResizeObserver(() => { if (view && cur) { layout(view, cur, false); updatePan(); } });
+const ro = new ResizeObserver(() => { if (view && cur) { layout(view, cur, false); updatePan(); avoidSoon(); } });
 ro.observe(stage);
 mq.addEventListener('change', () => { if (view && cur) { layout(view, cur, true); closeAll(); } });
 window.addEventListener('hashchange', () => go(location.hash.slice(1)));
