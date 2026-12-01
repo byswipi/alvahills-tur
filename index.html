@@ -73,12 +73,13 @@ video.tv.on{opacity:1}
 
 /* level rail */
 .rail{position:fixed;z-index:5;right:max(2.4vw,16px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column-reverse;gap:2px;padding:10px;border-radius:22px}
-.rail button{display:grid;grid-template-columns:auto 1fr 12px;align-items:center;gap:10px;border:0;background:none;border-radius:14px;min-height:46px;padding:0 12px;text-align:left;color:var(--mute)}
-.rail .lv{font-size:11px;font-weight:700;color:var(--dim);width:38px}
+.rail button{display:grid;grid-template-columns:1fr 12px;align-items:center;gap:10px;border:0;background:none;border-radius:14px;min-height:48px;padding:6px 12px;text-align:left;color:var(--mute)}
+.rail .lv{display:block;font-size:11px;font-weight:500;color:var(--dim);margin-top:1px}
 .rail .nm{font-size:14px;font-weight:600}
 .rail .dot{width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,.45)}
 .rail button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
 .rail button[aria-current=true]{background:rgba(255,255,255,.1);color:var(--ink)}
+.rail button[aria-current=true] .lv{color:var(--oak)}
 .rail button[aria-current=true] .dot{background:var(--oak);border-color:var(--oak);box-shadow:0 0 0 4px rgba(220,156,56,.25)}
 
 /* hero: hanya di Depan */
@@ -177,11 +178,10 @@ body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,
   .rail{top:calc(66px + env(safe-area-inset-top,0px));left:0;right:0;transform:none;flex-direction:row;gap:6px;padding:0 16px;overflow-x:auto;scrollbar-width:none;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
   .rail::-webkit-scrollbar{display:none}
   .rail button{flex:none;display:flex;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--glass);border:1px solid var(--line);background:rgba(12,12,12,.72)}
-  .rail .lv{width:auto;font-size:11px}
+  .rail .lv{display:none}
   .rail .nm{font-size:13px}
   .rail .dot{display:none}
   .rail button[aria-current=true]{background:#fff;color:#111111;border-color:#fff}
-  .rail button[aria-current=true] .lv{color:rgba(17,17,17,.6)}
   .hero{left:16px;right:16px;bottom:calc(20px + var(--safe-b));max-width:none}
   .hero h1{font-size:30px}
   .hero p{display:none}
@@ -290,7 +290,7 @@ const CONFIG = {
    - go + dir     : pintu / tangga / kembali. dir: ↑ masuk/naik, ↗ naik ke kanan, ↓ turun, ↩ kembali
    - fx           : posisi awal geser foto di HP (0 kiri – 1 kanan) */
 const SCENES = [
-  { id:'kedatangan', lv:'Depan', fx:0.42, tab:'Depan', img:'img/ext-depan-169.jpg', eyebrow:'Medina Residence 3, Blok K-1 · Dau, Malang',
+  { id:'kedatangan', lv:'pintu masuk', fx:0.42, tab:'Depan', img:'img/ext-depan-169.jpg', eyebrow:'Medina Residence 3, Blok K-1 · Dau, Malang',
     title:'Liburan keluarga yang tenang, dekat Batu',
     desc:'2 kamar tidur, 2 kamar mandi, maksimal 4 dewasa + 2 anak. Parkir gratis di carport. Pintu 1 di carport, pintu 2 naik 5 anak tangga di kanan.',
     spots:[
@@ -310,7 +310,7 @@ const SCENES = [
       { x:90, y:50, t:'Masuk pintu 1', go:'lantai-1', dir:'↑' },
       { x:6, y:82, t:'Kembali ke depan', go:'kedatangan', dir:'↩' }
     ]},
-  { id:'lantai-1', lv:'Lt 1', fx:0.3, tab:'Dapur & makan', img:'img/dapur-tangga-169.jpg', eyebrow:'Lantai 1 · Dari pintu 1',
+  { id:'lantai-1', lv:'dasar', fx:0.3, tab:'Dapur & makan', img:'img/dapur-tangga-169.jpg', eyebrow:'Dapur & makan · dari pintu 1',
     title:'Dapur, ruang makan, lalu kolam',
     desc:'Masuk pintu 1 langsung ke dapur. Lurus ada ruang makan, lalu pintu ke halaman belakang dan kolam anak; belok kanan ke taman.',
     spots:[
@@ -321,7 +321,7 @@ const SCENES = [
       { x:45, y:82, t:'Naik 5 anak tangga ke ruang keluarga', go:'lantai-2', dir:'↑' },
       { x:5, y:64, t:'Keluar ke carport', go:'teras', dir:'↩' }
     ]},
-  { id:'kolam', fx:0.45, parent:'lantai-1', img:'img/kolam.jpg', eyebrow:'Lantai 1 · Halaman belakang',
+  { id:'kolam', fx:0.45, parent:'lantai-1', img:'img/kolam.jpg', eyebrow:'Dapur & makan · halaman belakang',
     title:'Kolam kecil untuk anak',
     desc:'Lurus dari ruang makan, lewat pintu ke luar. Area beratap dengan rumput dan kolam kecil motif ikan. Belok kanan ke taman.',
     spots:[
@@ -329,30 +329,30 @@ const SCENES = [
       { x:82, y:62, t:'Bangku & rumput', imgs:['kolam'], facts:[['Posisi','Sisi kanan'],['Isi','Bangku kayu, rumput, keran air']], d:'Tempat duduk orang tua sambil menemani anak main air.' },
       { x:6, y:55, t:'Kembali ke ruang makan', go:'lantai-1', dir:'↩' }
     ]},
-  { id:'lantai-2', lv:'Lt 2', fx:0.4, tab:'Ruang keluarga', img:'img/keluarga-tangga-169.jpg', eyebrow:'Lantai 2 · Ruang keluarga & bermain',
+  { id:'lantai-2', lv:'+5 anak tangga', fx:0.4, tab:'Ruang keluarga', img:'img/keluarga-tangga-169.jpg', eyebrow:'Ruang keluarga · +5 anak tangga dari dapur',
     title:'Ruang keluarga dengan sudut bermain',
     desc:'Naik 5 anak tangga dari ruang makan. Area TV, sofa, dan sudut bermain anak dalam satu ruang.',
     spots:[
-      { x:22, y:69, t:'Sudut bermain', imgs:['bermain','keluarga-tangga'], facts:[['Lantai','2'],['Isi','Perosotan, papan tulis, matras']], d:'Area bermain di dekat jendela, terlihat dari sofa jadi anak tetap terpantau. Tangga ke kamar anak ada di depannya.' },
-      { x:54, y:27, t:'Dinding TV', imgs:['keluarga-atas','keluarga-pintu'], facts:[['Lantai','2'],['Isi','TV dinding, AC, lampu kontrol suara']], d:'Panel kayu vertikal dan kabinet gantung memanjang. Lampu bisa dinyalakan lewat suara (Google).' },
-      { x:82, y:53, t:'Sofa bed', imgs:['keluarga-pintu','keluarga-atas'], facts:[['Lantai','2'],['Isi','Sofa bed kulit hitam, 2 pouf krem']], d:'Sofa bisa dibuka jadi kasur tambahan. Area santai di atas lantai kayu oak, menghadap TV.' },
-      { x:76, y:21, t:'Pintu kaca', imgs:['keluarga-atas'], facts:[['Lantai','2'],['Isi','Pintu kaca ganda, cermin']], d:'Ruangan terang dengan pintu kaca ganda.' },
+      { x:22, y:69, t:'Sudut bermain', imgs:['bermain','keluarga-tangga'], facts:[['Akses','+5 anak tangga dari dapur'],['Isi','Perosotan, papan tulis, matras']], d:'Area bermain di dekat jendela, terlihat dari sofa jadi anak tetap terpantau. Tangga ke kamar anak ada di depannya.' },
+      { x:54, y:27, t:'Dinding TV', imgs:['keluarga-atas','keluarga-pintu'], facts:[['Akses','+5 anak tangga dari dapur'],['Isi','TV dinding, AC, lampu kontrol suara']], d:'Panel kayu vertikal dan kabinet gantung memanjang. Lampu bisa dinyalakan lewat suara (Google).' },
+      { x:82, y:53, t:'Sofa bed', imgs:['keluarga-pintu','keluarga-atas'], facts:[['Akses','+5 anak tangga dari dapur'],['Isi','Sofa bed kulit hitam, 2 pouf krem']], d:'Sofa bisa dibuka jadi kasur tambahan. Area santai di atas lantai kayu oak, menghadap TV.' },
+      { x:76, y:21, t:'Pintu kaca', imgs:['keluarga-atas'], facts:[['Akses','+5 anak tangga dari dapur'],['Isi','Pintu kaca ganda, cermin']], d:'Ruangan terang dengan pintu kaca ganda.' },
       { x:10, y:39, t:'Naik ±10 anak tangga, lalu belok kiri', go:'lantai-3', dir:'↑' },
       { x:45, y:82, t:'Turun 5 anak tangga ke ruang makan', go:'lantai-1', dir:'↓' }
     ]},
-  { id:'lantai-3', lv:'Lt 3', fx:0.55, tab:'Kamar anak', img:'img/anak-1-169.jpg', eyebrow:'Lantai 3 · Kamar anak',
+  { id:'lantai-3', lv:'+10 anak tangga', fx:0.55, tab:'Kamar anak', img:'img/anak-1-169.jpg', eyebrow:'Kamar anak · +10 anak tangga dari ruang keluarga',
     title:'Kamar anak tema konstruksi',
     desc:'Dari depan ruang bermain naik sekitar 10 anak tangga, lalu belok kiri. Kamar mandi ada di kiri sebelum kamar.',
     spots:[
-      { x:73, y:74, t:'Kasur panggung', imgs:['anak-1','anak-2'], facts:[['Lantai','3'],['Isi','Kasur panggung + laci']], d:'Kasur di atas platform kayu, aman untuk anak dan banyak tempat simpan.' },
-      { x:18, y:62, t:'Meja & rak dinding', imgs:['anak-2'], facts:[['Lantai','3'],['Isi','Meja gantung, rak dinding, kipas']], d:'Meja panjang menempel dinding, menyambung dengan rak mainan di atasnya.' },
-      { x:74, y:24, t:'Mural konstruksi', imgs:['anak-1'], facts:[['Lantai','3'],['Tema','Alat berat & proyek']], d:'Mural ekskavator, crane, dan truk di seluruh dinding.' },
-      { x:95, y:36, t:'Jendela kisi kayu', imgs:['anak-2'], facts:[['Lantai','3'],['Isi','Jendela kisi kayu']], d:'Jendela besar dengan kisi kayu untuk atur cahaya pagi.' },
+      { x:73, y:74, t:'Kasur panggung', imgs:['anak-1','anak-2'], facts:[['Akses','+10 anak tangga dari ruang keluarga'],['Isi','Kasur panggung + laci']], d:'Kasur di atas platform kayu, aman untuk anak dan banyak tempat simpan.' },
+      { x:18, y:62, t:'Meja & rak dinding', imgs:['anak-2'], facts:[['Akses','+10 anak tangga dari ruang keluarga'],['Isi','Meja gantung, rak dinding, kipas']], d:'Meja panjang menempel dinding, menyambung dengan rak mainan di atasnya.' },
+      { x:74, y:24, t:'Mural konstruksi', imgs:['anak-1'], facts:[['Akses','+10 anak tangga dari ruang keluarga'],['Tema','Alat berat & proyek']], d:'Mural ekskavator, crane, dan truk di seluruh dinding.' },
+      { x:95, y:36, t:'Jendela kisi kayu', imgs:['anak-2'], facts:[['Akses','+10 anak tangga dari ruang keluarga'],['Isi','Jendela kisi kayu']], d:'Jendela besar dengan kisi kayu untuk atur cahaya pagi.' },
       { x:4, y:38, t:'Kamar mandi shower', go:'km-anak' },
       { x:4, y:74, t:'Naik ±10 anak tangga ke kamar utama', go:'lantai-4', dir:'↑' },
       { x:30, y:82, t:'Turun ±10 anak tangga ke ruang keluarga', go:'lantai-2', dir:'↓' }
     ]},
-  { id:'km-anak', fx:0.5, parent:'lantai-3', img:'img/km-anak.jpg', eyebrow:'Lantai 3 · Kiri, sebelum kamar anak',
+  { id:'km-anak', fx:0.5, parent:'lantai-3', img:'img/km-anak.jpg', eyebrow:'Kamar anak · kiri, sebelum kamar',
     title:'Kamar mandi shower',
     desc:'Shower berdiri, hand shower, dan kloset duduk dengan keramik krem. Tangga ke kamar utama ada di sebelahnya.',
     spots:[
@@ -361,17 +361,17 @@ const SCENES = [
       { x:12, y:80, t:'Kembali ke kamar anak', go:'lantai-3', dir:'↩' },
       { x:12, y:65, t:'Naik ±10 anak tangga ke kamar utama', go:'lantai-4', dir:'↑' }
     ]},
-  { id:'lantai-4', lv:'Lt 4', fx:0.4, tab:'Kamar utama', img:'img/utama-1-169.jpg', eyebrow:'Lantai 4 · Kanan setelah tangga',
+  { id:'lantai-4', lv:'+10 anak tangga', fx:0.4, tab:'Kamar utama', img:'img/utama-1-169.jpg', eyebrow:'Kamar utama · +10 anak tangga dari kamar anak',
     title:'Kamar utama di lantai teratas',
     desc:'Naik sekitar 10 anak tangga di samping kamar mandi shower. Kamar utama di kanan, kamar mandi bathtub tepat di depan tangga.',
     spots:[
-      { x:58, y:74, t:'Tempat tidur', imgs:['utama-2','utama-1'], facts:[['Lantai','4'],['Isi','Tempat tidur, meja samping, karpet bulu']], d:'Tempat tidur dengan headboard berlapis, lampu meja hangat, dan AC.' },
-      { x:40, y:32, t:'Lemari geser', imgs:['utama-1','utama-2'], facts:[['Lantai','4'],['Isi','Lemari geser + pintu cermin']], d:'Lemari besar dengan pintu cermin, sekaligus jadi cermin badan.' },
+      { x:58, y:74, t:'Tempat tidur', imgs:['utama-2','utama-1'], facts:[['Akses','+10 anak tangga dari kamar anak'],['Isi','Tempat tidur, meja samping, karpet bulu']], d:'Tempat tidur dengan headboard berlapis, lampu meja hangat, dan AC.' },
+      { x:40, y:32, t:'Lemari geser', imgs:['utama-1','utama-2'], facts:[['Akses','+10 anak tangga dari kamar anak'],['Isi','Lemari geser + pintu cermin']], d:'Lemari besar dengan pintu cermin, sekaligus jadi cermin badan.' },
       { x:17, y:44, t:'Kamar mandi bathtub', go:'km-utama' },
-      { t:'Sisi jendela', imgs:['utama-2'], facts:[['Lantai','4'],['Isi','Tirai ganda']], d:'Jendela tinggi dengan tirai lapis, cahaya masuk lembut sepanjang hari.' },
+      { t:'Sisi jendela', imgs:['utama-2'], facts:[['Akses','+10 anak tangga dari kamar anak'],['Isi','Tirai ganda']], d:'Jendela tinggi dengan tirai lapis, cahaya masuk lembut sepanjang hari.' },
       { x:30, y:82, t:'Turun ±10 anak tangga ke kamar anak', go:'lantai-3', dir:'↓' }
     ]},
-  { id:'km-utama', fx:0.5, parent:'lantai-4', img:'img/km-utama-1.jpg', eyebrow:'Lantai 4 · Depan tangga',
+  { id:'km-utama', fx:0.5, parent:'lantai-4', img:'img/km-utama-1.jpg', eyebrow:'Kamar utama · depan tangga',
     title:'Kamar mandi bathtub',
     desc:'Bathtub, wastafel marmer, dan cermin oval berbingkai hitam.',
     spots:[
@@ -394,7 +394,7 @@ const waLink = 'https://wa.me/' + CONFIG.wa + '?text=' + encodeURIComponent(CONF
 $('#cta').href = waLink; $('#ctaInfo').href = waLink;
 
 const TABS = SCENES.filter(s => s.tab);
-rail.innerHTML = TABS.map(s => `<button data-id="${s.id}" aria-current="false"><span class="lv">${s.lv}</span><span class="nm">${s.tab}</span><span class="dot"></span></button>`).join('');
+rail.innerHTML = TABS.map(s => `<button data-id="${s.id}" aria-current="false"><span class="nm">${s.tab}<small class="lv">${s.lv}</small></span><span class="dot"></span></button>`).join('');
 rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.id); });
 
 function load(src){ return new Promise(r => { if (dims[src]) return r(); const i = new Image(); i.onload = () => { dims[src] = [i.naturalWidth, i.naturalHeight]; r(); }; i.onerror = r; i.src = src; }); }
