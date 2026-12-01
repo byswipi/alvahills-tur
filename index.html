@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AlvaHills Villa Malang · Tur Villa</title>
+<meta name="description" content="Tur interaktif AlvaHills Villa Malang: villa keluarga 2 kamar di Dau, dekat Batu. Lihat setiap ruangan dan pesan langsung via WhatsApp.">
+<meta property="og:title" content="AlvaHills Villa Malang · Tur Villa">
+<meta property="og:description" content="Villa keluarga 2 kamar di Dau, Malang, dekat Batu. Jelajahi setiap ruangan.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenang, hangat, seperti tuan rumah yang mengajak keliling villa sendiri.
+   IDEA: potongan bangunan split-level: rail lantai di kanan, foto asli jadi panggung, titik jadi pemandu.
+   PICTURE: foto penuh layar per ruang; di HP foto bisa digeser kiri-kanan seperti melihat sekeliling.
+   COLOUR and TYPE: espresso gelap + kayu oak, teks putih hangat; Plus Jakarta Sans.
+   LAYOUT: desktop overlay sinematik; HP foto di atas, panel info di bawah, kartu jadi bottom sheet. */
+:root{color-scheme:dark;--bg:#0e0e0e;--ink:#ffffff;--mute:#bfbcb6;--dim:rgba(255,255,255,.6);--glass:rgba(12,12,12,.58);--line:rgba(255,255,255,.14);--oak:#dc9c38;--card:#141414;--r:18px;--safe-b:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--oak);outline-offset:3px}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+
+/* stage */
+.stage{position:fixed;inset:0;overflow:hidden;background:#0d0b09}
+.blur{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(30px) brightness(.4);display:none}
+.blur.on{display:block}
+.view{position:absolute;inset:0;overflow:hidden;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.world{position:absolute}
+.world img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.view.leave{animation:leave .7s cubic-bezier(.6,0,.3,1) forwards;pointer-events:none}
+.view.enter{animation:enter .8s cubic-bezier(.2,.7,.2,1)}
+@keyframes leave{to{opacity:0;transform:scale(1.12)}}
+@keyframes enter{from{opacity:0;transform:scale(1.05)}}
+.shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.6) 0,rgba(10,10,10,0) 20%,rgba(10,10,10,0) 48%,rgba(10,10,10,.88) 100%)}
+video.tv{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s}
+video.tv.on{opacity:1}
+
+/* hotspots */
+.spots{position:absolute;inset:0;z-index:3}
+.hs{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(12,12,12,.62);font-size:13px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,background .2s,color .2s;opacity:0;animation:pop .45s .3s forwards}
+.hs::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);animation:pulse 2.6s 3;pointer-events:none;opacity:0;will-change:transform,opacity}
+.hs.room{border-color:var(--oak);box-shadow:0 0 0 3px rgba(220,156,56,.35)}
+.hs.arrow{background:#fff;color:#111111;font-size:17px}
+.hs:hover,.hs.act{transform:scale(1.14);background:var(--oak);color:#111111;border-color:#fff}
+.hs .lbl{position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);white-space:nowrap;padding:7px 12px;border-radius:999px;background:rgba(12,12,12,.82);color:var(--ink);font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s}
+.hs.flip .lbl{left:auto;right:calc(100% + 10px);transform:translate(4px,-50%)}
+.hs:hover .lbl,.hs:focus-visible .lbl{opacity:1;transform:translate(0,-50%)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1}}
+@keyframes pulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+
+/* top bar */
+.top{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) max(3vw,16px) 0;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;text-decoration:none}
+.logo{display:block;height:34px;width:auto}
+.brand{flex-direction:column;align-items:flex-start;gap:3px}
+.brand small{letter-spacing:.04em}
+.brand b{display:block;font-size:15px;line-height:1.2}
+.brand small{display:block;font-size:12px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;border:1px solid var(--line)}
+.pill.light{background:#fff;color:#111111;border-color:#fff}
+.pill .from{font-weight:inherit}
+
+/* level rail */
+.rail{position:fixed;z-index:5;right:max(2.4vw,16px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column-reverse;gap:2px;padding:10px;border-radius:22px}
+.rail button{display:grid;grid-template-columns:auto 1fr 12px;align-items:center;gap:10px;border:0;background:none;border-radius:14px;min-height:46px;padding:0 12px;text-align:left;color:var(--mute)}
+.rail .lv{font-size:11px;font-weight:700;color:var(--dim);width:38px}
+.rail .nm{font-size:14px;font-weight:600}
+.rail .dot{width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,.45)}
+.rail button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.rail button[aria-current=true]{background:rgba(255,255,255,.1);color:var(--ink)}
+.rail button[aria-current=true] .dot{background:var(--oak);border-color:var(--oak);box-shadow:0 0 0 4px rgba(220,156,56,.25)}
+
+/* hero: hanya di Depan */
+.hero{position:fixed;left:max(3vw,16px);bottom:calc(32px + var(--safe-b));z-index:5;max-width:min(460px,calc(100vw - 32px));pointer-events:none;transition:opacity .45s,transform .45s}
+.hero>*{pointer-events:auto}
+.hero .eyebrow{font-size:13px;font-weight:600;color:var(--oak)}
+.hero h1{margin:6px 0 10px;font-family:Marcellus,Georgia,serif;font-size:clamp(34px,4vw,54px);line-height:1.08;font-weight:400;letter-spacing:.005em;text-wrap:balance}
+.hero p{margin:0 0 18px;color:var(--mute)}
+.hacts{display:flex;gap:8px;flex-wrap:wrap}
+body.room .hero{opacity:0;transform:translateY(12px);visibility:hidden}
+body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,10,10,0) 18%)}
+.shade{transition:background .5s}
+/* sheets */
+.sheet{position:fixed;z-index:9;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 90px rgba(0,0,0,.55);overflow:hidden;opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility .35s}
+.sheet.open{opacity:1;visibility:visible;transform:none}
+.card{top:92px;left:max(3vw,16px);width:400px;max-height:calc(100svh - 112px);border-radius:24px;transform:translateX(-24px)}
+.info{top:92px;right:max(3vw,16px);width:430px;max-height:calc(100svh - 112px);border-radius:24px;transform:translateX(24px)}
+.scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:.3s}
+.scrim.on{opacity:1;visibility:visible}
+.grab{display:none}
+.media{position:relative;flex:none}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/3;background:#000}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.iconb{width:44px;height:44px;border-radius:50%;border:0;background:rgba(10,10,10,.72);font-size:18px;display:grid;place-items:center}
+.media .x{position:absolute;top:12px;right:12px}
+.galnav{position:absolute;bottom:12px;right:12px;display:flex;gap:6px}
+.count{position:absolute;left:12px;bottom:14px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(10,10,10,.72)}
+.thumbs{display:flex;gap:6px;padding:10px 20px 0;overflow-x:auto;scrollbar-width:none}
+.thumbs button{flex:none;width:64px;height:48px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;opacity:.6;background:#000}
+.thumbs button.on{border-color:var(--oak);opacity:1}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.sbody{padding:16px 20px 20px;overflow-y:auto;overscroll-behavior:contain}
+.sbody .eyebrow{font-size:13px;font-weight:600;color:var(--oak)}
+.sbody h2{margin:2px 0 14px;font-family:Marcellus,Georgia,serif;font-weight:400;font-size:26px;line-height:1.15}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0 0 14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.facts dt{font-size:12px;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-size:14px;font-weight:600}
+.sbody p{margin:0 0 16px;color:var(--mute);font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1 1 150px;min-height:48px;border-radius:999px;border:1px solid var(--line);background:none;font-size:14px;font-weight:700;display:grid;place-items:center;text-decoration:none;padding:0 16px;text-align:center}
+.btn.pri{background:#fff;color:#111111;border-color:#fff}
+
+/* info panel */
+.info .sbody{padding-top:22px}
+.info .x{position:absolute;top:14px;right:14px}
+.sec{padding:16px 0;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0;padding-top:4px}
+.sec h3{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--oak)}
+.sec p,.sec li{margin:0;font-size:15px;color:var(--mute)}
+.sec ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.big{display:flex;gap:18px;flex-wrap:wrap}
+.big div{font-size:13px;color:var(--mute)}
+.big b{display:block;font-size:20px;color:var(--ink);font-weight:800}
+.rates{display:grid;gap:10px}
+.rate{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.rate .h{font-size:13px;font-weight:700;margin-bottom:6px}
+.rate .h span{font-weight:500;color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+.row b{color:var(--ink);white-space:nowrap}
+
+.hint{position:absolute;z-index:3;left:50%;bottom:34px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;transition:opacity .4s;pointer-events:none}
+.hint.off{opacity:0}
+
+/* ===== HP & tablet portrait ===== */
+@media (max-width:899px){
+  body{overflow:hidden}
+  .view{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .shade{background:linear-gradient(180deg,rgba(10,10,10,.7) 0,rgba(10,10,10,0) 26%,rgba(10,10,10,0) 45%,rgba(10,10,10,.9) 100%)}
+  body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.65) 0,rgba(10,10,10,0) 24%)}
+  .hs .lbl{display:none}
+  .brand small{display:none}
+  .logo{height:26px}
+  .from,.from-d{display:none}
+  .top .pill{min-height:40px;padding:0 14px;font-size:13px}
+  .pill.light{min-height:40px;padding:0 14px;font-size:13px}
+  .rail{top:calc(66px + env(safe-area-inset-top,0px));left:0;right:0;transform:none;flex-direction:row;gap:6px;padding:0 16px;overflow-x:auto;scrollbar-width:none;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+  .rail::-webkit-scrollbar{display:none}
+  .rail button{flex:none;display:flex;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--glass);border:1px solid var(--line);background:rgba(12,12,12,.72)}
+  .rail .lv{width:auto;font-size:11px}
+  .rail .nm{font-size:13px}
+  .rail .dot{display:none}
+  .rail button[aria-current=true]{background:#fff;color:#111111;border-color:#fff}
+  .rail button[aria-current=true] .lv{color:rgba(17,17,17,.6)}
+  .hero{left:16px;right:16px;bottom:calc(20px + var(--safe-b));max-width:none}
+  .hero h1{font-size:30px}
+  .hero p{display:none}
+  .hero h1{margin-bottom:14px}
+  .hacts .pill{flex:1;justify-content:center}
+  .card,.info{top:auto;bottom:0;left:0;right:0;width:auto;max-height:88svh;border-radius:24px 24px 0 0;transform:translateY(40px)}
+  .grab{display:block;position:absolute;z-index:2;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:9px;background:rgba(255,255,255,.55)}
+  .gal{aspect-ratio:16/11}
+  .sbody{padding-bottom:calc(20px + var(--safe-b))}
+  .info .sbody{padding-top:26px}
+}
+@media (prefers-reduced-motion:reduce){.view.leave,.view.enter{animation:none}.hs{animation:none;opacity:1}.hs::after{animation:none;opacity:0}.sheet,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="blur" id="blur"></div>
+  <div class="shade"></div>
+  <div class="hint glass off" id="hint">↔ Geser untuk lihat sekeliling</div>
+</div>
+
+<header class="top">
+  <a class="brand" href="#kedatangan" aria-label="AlvaHills Villa Malang"><img class="logo" src="img/logo-alvahills.png" alt="AlvaHills"><small>Villa Malang · dekat Batu</small></a>
+  <button class="pill glass infob" id="infoTop">Info<span class="from"> & harga</span></button>
+  <a class="pill light" id="cta" href="#" target="_blank" rel="noopener">Pesan<span class="from-d"> via WhatsApp</span></a>
+</header>
+
+<nav class="rail glass" id="rail" aria-label="Pilih lantai"></nav>
+
+<section class="hero" id="hero">
+  <div class="eyebrow">Medina Residence 3, Blok K-1 · Dau, Malang</div>
+  <h1>Liburan keluarga yang tenang, dekat Batu</h1>
+  <p>2 kamar tidur · 2 kamar mandi · maks. 4 dewasa + 2 anak · mulai Rp600rb/malam</p>
+  <div class="hacts"><button class="pill light" id="startTour">Mulai tur →</button><button class="pill glass infob">Info & harga</button></div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="sheet card" id="card" aria-label="Detail" aria-hidden="true">
+  <span class="grab"></span>
+  <div class="media">
+    <div class="gal" id="gal"></div>
+    <button class="iconb x" data-close aria-label="Tutup">✕</button>
+    <div class="galnav" id="galnav"><button class="iconb" id="gp" aria-label="Foto sebelumnya">‹</button><button class="iconb" id="gn" aria-label="Foto berikutnya">›</button></div>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="sbody" id="cbody"></div>
+</aside>
+
+<aside class="sheet info" id="info" aria-label="Info dan harga" aria-hidden="true">
+  <span class="grab"></span>
+  <button class="iconb x" data-close aria-label="Tutup">✕</button>
+  <div class="sbody">
+    <div class="eyebrow">AlvaHills Villa Malang · Medina Residence 3, Blok K-1, Dau, Malang</div>
+    <h2>Info & harga</h2>
+    <div class="sec big"><div><b>2</b>kamar tidur</div><div><b>2</b>kamar mandi</div><div><b>4 + 2</b>dewasa + anak</div></div>
+    <div class="sec"><h3>Harga per malam</h3>
+      <div class="rates">
+        <div class="rate"><div class="h">Normal</div><div class="row">Senin–Kamis<b>Rp600.000</b></div><div class="row">Jumat–Minggu<b>Rp900.000</b></div></div>
+        <div class="rate"><div class="h">High season <span>· 23 Des 2026 – 4 Jan 2027</span></div><div class="row">Senin–Kamis<b>Rp900.000</b></div><div class="row">Jumat–Minggu<b>Rp1.300.000</b></div></div>
+        <div class="rate"><div class="h">Tahun baru</div><div class="row">30 & 31 Des<b>Rp1.200.000</b></div><div class="row">1 & 2 Jan<b>Rp1.350.000</b></div></div>
+      </div>
+    </div>
+    <div class="sec"><h3>Check-in & parkir</h3><ul><li>Check-in mulai 15.00, check-out paling lambat 12.00 WIB</li><li>Early check-in / late check-out Rp25.000 per jam, jika tersedia</li><li>Parkir gratis di carport</li></ul></div>
+    <div class="sec"><h3>Pembayaran</h3><p>Via WhatsApp. Pelunasan di muka maksimal 1×24 jam setelah total dan rekening dikirim. Booking terkonfirmasi setelah pembayaran diterima.</p></div>
+    <div class="sec"><h3>Pembatalan</h3><ul><li>14 hari atau lebih sebelum check-in: kembali 100%</li><li>7–13 hari: kembali 50%</li><li>Kurang dari 7 hari: tidak ada pengembalian</li></ul></div>
+    <div class="sec"><h3>Aturan & bonus</h3><ul><li>Dilarang merokok di seluruh area vila, dalam maupun luar</li><li>Tulis ulasan di Google Maps, dapat diskon 25% untuk menginap berikutnya</li></ul></div>
+    <div class="sec"><h3>Jarak dari villa</h3><ul><li>Taman Rekreasi Sengkaling · 6,2 km, ±14 menit</li><li>Alun-Alun Kota Wisata Batu · 13 km, ±25 menit</li><li>Alun-Alun Merdeka Malang · 11 km, ±21 menit</li><li>Stasiun Malang Kota Baru · 11 km, ±21 menit</li><li>Bandara Abdul Rachman Saleh · 20 km, ±35 menit</li></ul></div>
+    <div class="sec"><div class="acts"><a class="btn pri" id="ctaInfo" href="#" target="_blank" rel="noopener">Pesan via WhatsApp</a><a class="btn" href="https://instagram.com/AlvaHills_villamalang" target="_blank" rel="noopener">Instagram</a></div><p style="margin-top:10px;font-size:13px">WhatsApp 0858-5552-6666 · dibalas 07.00–21.00 WIB</p></div>
+  </div>
+</aside>
+<script>
+{
+/* ====== Ganti bagian ini per klien ====== */
+const CONFIG = {
+  wa: '6285855526666',
+  waText: 'Halo AlvaHills Villa Malang, saya mau tanya ketersediaan villa.',
+  // Klip KEDATANGAN per ruang (disarankan): diputar setiap kali masuk ruang itu, dari mana pun.
+  // Frame terakhir klip = foto ruang itu, jadi perpindahan ke foto diam mulus.
+  arrivals: {
+    'kedatangan': 'video/arrive-kedatangan.mp4',
+    'teras': 'video/arrive-teras.mp4',
+    'lantai-1': 'video/arrive-lantai-1.mp4',
+    'lantai-2': 'video/arrive-lantai-2.mp4',
+    'lantai-3': 'video/arrive-lantai-3.mp4', // 0–3 dtk + lebur ke foto
+    'lantai-4': 'video/arrive-lantai-4.mp4',
+  },
+  // Klip transisi antar dua ruang (opsional, menang dari arrivals). Kunci "dari>ke".
+  transitions: {
+    // 'kedatangan>teras': 'video/kedatangan-teras.mp4',
+  }
+};
+
+/* Jenis titik:
+   - tanpa go     : buka kartu detail (ruang yang sama)
+   - go           : pindah ke ruang lain, tetap bernomor
+   - go + dir     : pintu / tangga / kembali. dir: ↑ masuk/naik, ↗ naik ke kanan, ↓ turun, ↩ kembali
+   - fx           : posisi awal geser foto di HP (0 kiri – 1 kanan) */
+const SCENES = [
+  { id:'kedatangan', lv:'Depan', fx:0.42, tab:'Depan', img:'img/ext-depan-169.jpg', eyebrow:'Medina Residence 3, Blok K-1 · Dau, Malang',
+    title:'Liburan keluarga yang tenang, dekat Batu',
+    desc:'2 kamar tidur, 2 kamar mandi, maksimal 4 dewasa + 2 anak. Parkir gratis di carport. Pintu 1 di carport, pintu 2 naik 5 anak tangga di kanan.',
+    spots:[
+      { x:41, y:76, t:'Carport & teras', go:'teras' },
+      { x:57, y:39, t:'Fasad & balkon', imgs:['ext-samping','ext-depan'], facts:[['Posisi','Rumah sudut'],['Material','Batu alam, panel kayu']], d:'Rumah berada di belokan jalan, jadi tampak dari dua sisi dan dapat cahaya lebih banyak.' },
+      { x:67, y:59, t:'Taman depan', imgs:['ext-samping'], facts:[['Posisi','Sisi pojok'],['Isi','Rumput, bonsai, tanaman hias']], d:'Taman kecil yang dirawat, jadi pembatas alami antara rumah dan jalan.' },
+      { x:37, y:62, t:'Pintu 1 · masuk ke dapur', go:'lantai-1', dir:'↑' },
+      { x:50, y:64, t:'Pintu 2 · naik 5 anak tangga ke kanan', go:'lantai-2', dir:'↗' }
+    ]},
+  { id:'teras', fx:0.6, parent:'kedatangan', img:'img/ext-teras-169.jpg', eyebrow:'Depan · Carport & teras',
+    title:'Carport beratap, parkir gratis',
+    desc:'Satu mobil parkir gratis di carport. Kanopi putih, tiang kayu berlampu, dan bangku sepatu. Pintu 1 ada di ujung kanan.',
+    spots:[
+      { x:78, y:67, t:'Bangku sepatu', imgs:['ext-teras'], facts:[['Posisi','Samping pintu 1'],['Isi','Bangku dudukan + laci']], d:'Tempat duduk lepas sepatu sebelum masuk, dengan penyimpanan di bawahnya.' },
+      { x:40, y:74, t:'Parkir gratis', imgs:['ext-teras','ext-depan'], facts:[['Posisi','Carport depan'],['Biaya','Gratis']], d:'Parkir mobil di carport beratap, langsung di depan pintu 1.' },
+      { x:26, y:44, t:'Tiang kayu & lampu', imgs:['ext-teras','ext-depan'], facts:[['Posisi','Sisi carport'],['Isi','Lampu dinding hangat']], d:'Tiang berlapis kayu dengan lampu dinding, jadi hangat saat malam.' },
+      { x:90, y:50, t:'Masuk pintu 1', go:'lantai-1', dir:'↑' },
+      { x:6, y:82, t:'Kembali ke depan', go:'kedatangan', dir:'↩' }
+    ]},
+  { id:'lantai-1', lv:'Lt 1', fx:0.3, tab:'Dapur & makan', img:'img/dapur-tangga-169.jpg', eyebrow:'Lantai 1 · Dari pintu 1',
+    title:'Dapur, ruang makan, lalu kolam',
+    desc:'Masuk pintu 1 langsung ke dapur. Lurus ada ruang makan, lalu pintu ke halaman belakang dan kolam anak; belok kanan ke taman.',
+    spots:[
+      { x:18, y:57, t:'Island dapur', imgs:['dapur-pintu','dapur-tangga'], facts:[['Posisi','Pertama setelah pintu 1'],['Isi','Kompor tanam, lampu LED bawah']], d:'Dapur terbuka dengan island dan kompor tanam, cukup lega untuk masak bersama.' },
+      { x:45, y:26, t:'Pantry & kabinet', imgs:['dapur-depan'], facts:[['Posisi','Dapur'],['Isi','Kulkas, microwave, rice cooker, dispenser']], d:'Kabinet putih dengan rak terbuka berlampu. Perlengkapan masak dasar sudah tersedia.' },
+      { x:72, y:57, t:'Ruang makan', imgs:['dapur-tangga','dapur-pintu'], facts:[['Posisi','Lurus dari dapur'],['Meja','4 kursi']], d:'Meja makan di samping jendela bertirai. Dari sini tangga 5 anak tangga naik ke ruang keluarga.' },
+      { x:95, y:32, t:'Kolam anak', go:'kolam' },
+      { x:45, y:82, t:'Naik 5 anak tangga ke ruang keluarga', go:'lantai-2', dir:'↑' },
+      { x:5, y:64, t:'Keluar ke carport', go:'teras', dir:'↩' }
+    ]},
+  { id:'kolam', fx:0.45, parent:'lantai-1', img:'img/kolam.jpg', eyebrow:'Lantai 1 · Halaman belakang',
+    title:'Kolam kecil untuk anak',
+    desc:'Lurus dari ruang makan, lewat pintu ke luar. Area beratap dengan rumput dan kolam kecil motif ikan. Belok kanan ke taman.',
+    spots:[
+      { x:40, y:70, t:'Kolam motif ikan', imgs:['kolam'], facts:[['Posisi','Area beratap'],['Isi','Kolam kecil, bola mainan']], d:'Kolam kecil di atas lantai kayu, gampang diawasi dari pintu dapur.' },
+      { x:82, y:62, t:'Bangku & rumput', imgs:['kolam'], facts:[['Posisi','Sisi kanan'],['Isi','Bangku kayu, rumput, keran air']], d:'Tempat duduk orang tua sambil menemani anak main air.' },
+      { x:6, y:55, t:'Kembali ke ruang makan', go:'lantai-1', dir:'↩' }
+    ]},
+  { id:'lantai-2', lv:'Lt 2', fx:0.4, tab:'Ruang keluarga', img:'img/keluarga-tangga-169.jpg', eyebrow:'Lantai 2 · Ruang keluarga & bermain',
+    title:'Ruang keluarga dengan sudut bermain',
+    desc:'Naik 5 anak tangga dari ruang makan. Area TV, sofa, dan sudut bermain anak dalam satu ruang.',
+    spots:[
+      { x:22, y:69, t:'Sudut bermain', imgs:['bermain','keluarga-tangga'], facts:[['Lantai','2'],['Isi','Perosotan, papan tulis, matras']], d:'Area bermain di dekat jendela, terlihat dari sofa jadi anak tetap terpantau. Tangga ke kamar anak ada di depannya.' },
+      { x:54, y:27, t:'Dinding TV', imgs:['keluarga-atas','keluarga-pintu'], facts:[['Lantai','2'],['Isi','TV dinding, AC, lampu kontrol suara']], d:'Panel kayu vertikal dan kabinet gantung memanjang. Lampu bisa dinyalakan lewat suara (Google).' },
+      { x:82, y:53, t:'Sofa bed', imgs:['keluarga-pintu','keluarga-atas'], facts:[['Lantai','2'],['Isi','Sofa bed kulit hitam, 2 pouf krem']], d:'Sofa bisa dibuka jadi kasur tambahan. Area santai di atas lantai kayu oak, menghadap TV.' },
+      { x:76, y:21, t:'Pintu kaca', imgs:['keluarga-atas'], facts:[['Lantai','2'],['Isi','Pintu kaca ganda, cermin']], d:'Ruangan terang dengan pintu kaca ganda.' },
+      { x:10, y:39, t:'Naik ±10 anak tangga, lalu belok kiri', go:'lantai-3', dir:'↑' },
+      { x:45, y:82, t:'Turun 5 anak tangga ke ruang makan', go:'lantai-1', dir:'↓' }
+    ]},
+  { id:'lantai-3', lv:'Lt 3', fx:0.55, tab:'Kamar anak', img:'img/anak-1-169.jpg', eyebrow:'Lantai 3 · Kamar anak',
+    title:'Kamar anak tema konstruksi',
+    desc:'Dari depan ruang bermain naik sekitar 10 anak tangga, lalu belok kiri. Kamar mandi ada di kiri sebelum kamar.',
+    spots:[
+      { x:73, y:74, t:'Kasur panggung', imgs:['anak-1','anak-2'], facts:[['Lantai','3'],['Isi','Kasur panggung + laci']], d:'Kasur di atas platform kayu, aman untuk anak dan banyak tempat simpan.' },
+      { x:18, y:62, t:'Meja & rak dinding', imgs:['anak-2'], facts:[['Lantai','3'],['Isi','Meja gantung, rak dinding, kipas']], d:'Meja panjang menempel dinding, menyambung dengan rak mainan di atasnya.' },
+      { x:74, y:24, t:'Mural konstruksi', imgs:['anak-1'], facts:[['Lantai','3'],['Tema','Alat berat & proyek']], d:'Mural ekskavator, crane, dan truk di seluruh dinding.' },
+      { x:95, y:36, t:'Jendela kisi kayu', imgs:['anak-2'], facts:[['Lantai','3'],['Isi','Jendela kisi kayu']], d:'Jendela besar dengan kisi kayu untuk atur cahaya pagi.' },
+      { x:4, y:38, t:'Kamar mandi shower', go:'km-anak' },
+      { x:4, y:74, t:'Naik ±10 anak tangga ke kamar utama', go:'lantai-4', dir:'↑' },
+      { x:30, y:82, t:'Turun ±10 anak tangga ke ruang keluarga', go:'lantai-2', dir:'↓' }
+    ]},
+  { id:'km-anak', fx:0.5, parent:'lantai-3', img:'img/km-anak.jpg', eyebrow:'Lantai 3 · Kiri, sebelum kamar anak',
+    title:'Kamar mandi shower',
+    desc:'Shower berdiri, hand shower, dan kloset duduk dengan keramik krem. Tangga ke kamar utama ada di sebelahnya.',
+    spots:[
+      { x:45, y:28, t:'Shower', imgs:['km-anak'], facts:[['Isi','Shower berdiri + hand shower'],['Dinding','Keramik krem']], d:'Shower berdiri tanpa sekat dengan keramik besar.' },
+      { x:68, y:78, t:'Kloset', imgs:['km-anak'], facts:[['Isi','Kloset duduk + bidet'],['Posisi','Sisi kanan']], d:'Kloset duduk dengan semprotan bidet.' },
+      { x:12, y:80, t:'Kembali ke kamar anak', go:'lantai-3', dir:'↩' },
+      { x:12, y:65, t:'Naik ±10 anak tangga ke kamar utama', go:'lantai-4', dir:'↑' }
+    ]},
+  { id:'lantai-4', lv:'Lt 4', fx:0.4, tab:'Kamar utama', img:'img/utama-1-169.jpg', eyebrow:'Lantai 4 · Kanan setelah tangga',
+    title:'Kamar utama di lantai teratas',
+    desc:'Naik sekitar 10 anak tangga di samping kamar mandi shower. Kamar utama di kanan, kamar mandi bathtub tepat di depan tangga.',
+    spots:[
+      { x:58, y:74, t:'Tempat tidur', imgs:['utama-2','utama-1'], facts:[['Lantai','4'],['Isi','Tempat tidur, meja samping, karpet bulu']], d:'Tempat tidur dengan headboard berlapis, lampu meja hangat, dan AC.' },
+      { x:40, y:32, t:'Lemari geser', imgs:['utama-1','utama-2'], facts:[['Lantai','4'],['Isi','Lemari geser + pintu cermin']], d:'Lemari besar dengan pintu cermin, sekaligus jadi cermin badan.' },
+      { x:17, y:44, t:'Kamar mandi bathtub', go:'km-utama' },
+      { t:'Sisi jendela', imgs:['utama-2'], facts:[['Lantai','4'],['Isi','Tirai ganda']], d:'Jendela tinggi dengan tirai lapis, cahaya masuk lembut sepanjang hari.' },
+      { x:30, y:82, t:'Turun ±10 anak tangga ke kamar anak', go:'lantai-3', dir:'↓' }
+    ]},
+  { id:'km-utama', fx:0.5, parent:'lantai-4', img:'img/km-utama-1.jpg', eyebrow:'Lantai 4 · Depan tangga',
+    title:'Kamar mandi bathtub',
+    desc:'Bathtub, wastafel marmer, dan cermin oval berbingkai hitam.',
+    spots:[
+      { x:85, y:66, t:'Bathtub', imgs:['km-utama-1'], facts:[['Isi','Bathtub + shower'],['Posisi','Bawah jendela']], d:'Bathtub di bawah jendela tinggi, cahaya alami masuk dari atas.' },
+      { x:22, y:72, t:'Wastafel & cermin', imgs:['km-utama-2','km-utama-1'], facts:[['Isi','Wastafel marmer, cermin oval hitam'],['Kran','Hitam']], d:'Wastafel di atas meja marmer gantung dengan kran hitam.' },
+      { x:64, y:30, t:'Shower', imgs:['km-utama-1'], facts:[['Isi','Shower kepala besar + hand shower'],['Warna','Hitam']], d:'Set shower hitam yang serasi dengan kran wastafel.' },
+      { x:10, y:80, t:'Kembali ke kamar utama', go:'lantai-4', dir:'↩' },
+      { x:10, y:62, t:'Turun ±10 anak tangga ke kamar anak', go:'lantai-3', dir:'↓' }
+    ]}
+];
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), blur = $('#blur'), rail = $('#rail'), hint = $('#hint');
+const card = $('#card'), info = $('#info'), scrim = $('#scrim'), gal = $('#gal'), thumbs = $('#thumbs'), cbody = $('#cbody'), count = $('#count');
+const byId = id => SCENES.find(x => x.id === id);
+const mq = matchMedia('(max-width: 899px)');
+const dims = {};
+let cur = null, view = null, busy = false;
+
+const waLink = 'https://wa.me/' + CONFIG.wa + '?text=' + encodeURIComponent(CONFIG.waText);
+$('#cta').href = waLink; $('#ctaInfo').href = waLink;
+
+const TABS = SCENES.filter(s => s.tab);
+rail.innerHTML = TABS.map(s => `<button data-id="${s.id}" aria-current="false"><span class="lv">${s.lv}</span><span class="nm">${s.tab}</span><span class="dot"></span></button>`).join('');
+rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.id); });
+
+function load(src){ return new Promise(r => { if (dims[src]) return r(); const i = new Image(); i.onload = () => { dims[src] = [i.naturalWidth, i.naturalHeight]; r(); }; i.onerror = r; i.src = src; }); }
+
+function layout(v, s, recenter){
+  const w0 = v.firstChild, [iw, ih] = dims[s.img] || [1800, 1200];
+  const W = v.clientWidth, H = v.clientHeight;
+  let k, left, top;
+  if (mq.matches) { k = Math.max(W / iw, H / ih); left = 0; top = 0; }
+  else if (ih > iw) { k = (H - 190) / ih; left = (W - iw * k) / 2; top = 112; }
+  else { k = Math.max(W / iw, H / ih); left = (W - iw * k) / 2; top = (H - ih * k) / 2; }
+  const w = iw * k, h = ih * k;
+  Object.assign(w0.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
+  if (mq.matches && recenter) { v.scrollLeft = Math.max(0, (w - W) * (s.fx ?? .5)); v.scrollTop = Math.max(0, (h - H) / 2); }
+}
+
+const isNum = p => !p.dir;
+function build(s){
+  const v = document.createElement('div'); v.className = 'view enter';
+  const w = document.createElement('div'); w.className = 'world';
+  const im = document.createElement('img'); im.src = s.img; im.alt = s.title;
+  const sp = document.createElement('div'); sp.className = 'spots';
+  let n = 0;
+  s.spots.forEach((p, i) => {
+    const num = isNum(p) ? ++n : 0;
+    if (p.x == null) return;
+    const b = document.createElement('button');
+    b.className = 'hs' + (p.dir ? ' arrow' : '') + (p.go && !p.dir ? ' room' : '') + (p.x > 70 ? ' flip' : '');
+    b.style.left = p.x + '%'; b.style.top = p.y + '%';
+    b.textContent = p.dir || String(num);
+    const l = document.createElement('span'); l.className = 'lbl'; l.textContent = p.t; b.append(l);
+    b.setAttribute('aria-label', p.t); b.dataset.i = i;
+    b.addEventListener('click', () => act(i));
+    sp.append(b);
+  });
+  w.append(im, sp); v.append(w);
+  v.addEventListener('scroll', () => hint.classList.add('off'), { passive:true });
+  return v;
+}
+function act(i){ const p = cur.spots[i]; p.go ? go(p.go) : openCard(i); }
+
+function renderUI(s){
+  const tabId = s.parent || s.id;
+  [...rail.children].forEach(b => b.setAttribute('aria-current', b.dataset.id === tabId));
+  if (mq.matches) rail.querySelector('[aria-current=true]').scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' });
+  document.body.classList.toggle('room', s.id !== 'kedatangan');
+  const pimg = (dims[s.img] || [1,0])[1] > (dims[s.img] || [1,0])[0];
+  blur.classList.toggle('on', pimg && !mq.matches);
+  if (pimg && !mq.matches) blur.style.backgroundImage = `url(${s.img})`;
+  document.title = (s.id === 'kedatangan' ? 'AlvaHills Villa Malang' : s.title) + ' · Tur Villa';
+}
+$('#startTour').addEventListener('click', () => go('teras'));
+
+let hinted = false;
+/* video: satu elemen per klip, disiapkan lebih dulu */
+const clips = {};
+function clipEl(u){
+  if (clips[u]) return clips[u];
+  const v = document.createElement('video');
+  v.className = 'tv'; v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', '');
+  v.preload = 'auto'; v.src = u;
+  stage.insertBefore(v, hint);
+  return clips[u] = v;
+}
+let skip = null;
+stage.addEventListener('pointerdown', () => skip && skip());
+
+async function go(id, first){
+  const s = byId(id) || SCENES[0];
+  if (busy || (cur && s.id === cur.id)) return;
+  busy = true; closeAll();
+  const imgReady = load(s.img);
+  const url = !first && ((cur && CONFIG.transitions[cur.id + '>' + s.id]) || CONFIG.arrivals[s.id]);
+  let v = null;
+  if (url) {
+    v = clipEl(url);
+    v.currentTime = 0; v.playbackRate = 1.25;
+    v.style.objectPosition = ((s.fx ?? .5) * 100) + '% 50%';
+    if (view) view.classList.add('leave');
+    let late = false;
+    const ok = await Promise.race([
+      v.play().then(() => { if (late) v.pause(); return true; }).catch(() => false),
+      new Promise(r => setTimeout(() => { late = true; r(false); }, 900))
+    ]);
+    if (ok) {
+      v.classList.add('on');
+      await new Promise(r => { skip = r; v.onended = r; v.onerror = r; });
+      skip = null;
+    } else { v.pause(); v = null; }
+  }
+  await imgReady;
+  const old = view;
+  cur = s;
+  view = build(s);
+  if (v) view.classList.remove('enter');
+  stage.insertBefore(view, $('.shade'));
+  layout(view, s, true);
+  if (old) { old.classList.add('leave'); setTimeout(() => old.remove(), 750); }
+  if (v) { const vv = v; setTimeout(() => { vv.classList.remove('on'); vv.pause(); }, 80); }
+  renderUI(s);
+  if (!first) history.replaceState(null, '', '#' + s.id);
+  setTimeout(() => busy = false, first ? 0 : 450);
+  if (mq.matches && !hinted && view.firstChild.offsetWidth > view.clientWidth + 40) {
+    hinted = true; hint.classList.remove('off'); setTimeout(() => hint.classList.add('off'), 3500);
+  }
+  // siapkan foto + klip ruang tujuan setelah ruang ini tampil
+  setTimeout(() => s.spots.filter(p => p.go).forEach(p => {
+    load(byId(p.go).img);
+    const a = CONFIG.arrivals[p.go]; if (a) clipEl(a);
+  }), first ? 1200 : 300);
+}
+
+/* sheets */
+function openSheet(el){ el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); if (mq.matches) scrim.classList.add('on'); }
+function closeAll(){
+  for (const el of [card, info]) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
+  scrim.classList.remove('on');
+  document.querySelectorAll('.act').forEach(b => b.classList.remove('act'));
+}
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAll));
+scrim.addEventListener('click', closeAll);
+document.querySelectorAll('.infob').forEach(b => b.addEventListener('click', () => { closeAll(); openSheet(info); }));
+
+function openCard(i){
+  const p = cur.spots[i];
+  info.classList.remove('open');
+  gal.innerHTML = p.imgs.map(k => `<img src="img/${k}.jpg" alt="${p.t}" loading="lazy">`).join('');
+  thumbs.innerHTML = p.imgs.length > 1 ? p.imgs.map((k, j) => `<button data-j="${j}" aria-label="Foto ${j + 1}"><img src="img/${k}.jpg" alt=""></button>`).join('') : '';
+  thumbs.style.display = p.imgs.length > 1 ? '' : 'none';
+  $('#galnav').style.display = p.imgs.length > 1 ? 'flex' : 'none';
+  gal.scrollLeft = 0; setCount();
+  cbody.innerHTML = `<div class="eyebrow">${cur.eyebrow}</div><h2>${p.t}</h2>
+    <dl class="facts">${p.facts.map(([a,b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+    <p>${p.d}</p>
+    <div class="acts"><a class="btn pri" href="${waLink}" target="_blank" rel="noopener">Pesan via WhatsApp</a><button class="btn" id="nextSpot">Titik berikutnya →</button></div>`;
+  $('#nextSpot').addEventListener('click', () => {
+    const list = cur.spots.map((q, j) => j).filter(j => !cur.spots[j].go);
+    openCard(list[(list.indexOf(i) + 1) % list.length]);
+  });
+  cbody.scrollTop = 0;
+  document.querySelectorAll('.hs').forEach(b => b.classList.toggle('act', +b.dataset.i === i));
+  openSheet(card);
+}
+function setCount(){
+  const n = gal.children.length, k = Math.round(gal.scrollLeft / (gal.clientWidth || 1));
+  count.textContent = `${k + 1} / ${n}`; count.style.display = n > 1 ? '' : 'none';
+  [...thumbs.children].forEach((t, j) => t.classList.toggle('on', j === k));
+}
+gal.addEventListener('scroll', setCount, { passive:true });
+thumbs.addEventListener('click', e => { const t = e.target.closest('button'); if (t) gal.scrollTo({ left: +t.dataset.j * gal.clientWidth, behavior:'smooth' }); });
+const slide = d => gal.scrollTo({ left: gal.scrollLeft + d * gal.clientWidth, behavior:'smooth' });
+$('#gp').addEventListener('click', () => slide(-1));
+$('#gn').addEventListener('click', () => slide(1));
+
+/* swipe down to close sheet (HP) */
+for (const el of [card, info]) {
+  let y0 = null;
+  el.addEventListener('touchstart', e => { const sb = el.querySelector('.sbody'); y0 = (sb.scrollTop <= 0 && !e.target.closest('.gal,.thumbs')) ? e.touches[0].clientY : null; }, { passive:true });
+  el.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) closeAll(); y0 = null; }, { passive:true });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') return closeAll();
+  if (card.classList.contains('open') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return slide(e.key === 'ArrowLeft' ? -1 : 1);
+  if (!cur) return;
+  const i = TABS.indexOf(byId(cur.parent || cur.id));
+  if (e.key === 'ArrowUp' || e.key === 'ArrowRight') go(TABS[(i + 1) % TABS.length].id);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') go(TABS[(i - 1 + TABS.length) % TABS.length].id);
+});
+const ro = new ResizeObserver(() => { if (view && cur) layout(view, cur, false); });
+ro.observe(stage);
+mq.addEventListener('change', () => { if (view && cur) { layout(view, cur, true); closeAll(); } });
+window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+go(location.hash.slice(1) || 'kedatangan', true);
+}
+</script>
+</body>
+</html>
