@@ -139,8 +139,16 @@ body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,
 .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
 .row b{color:var(--ink);white-space:nowrap}
 
-.hint{position:absolute;z-index:3;left:50%;bottom:34px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;transition:opacity .4s;pointer-events:none}
+.hint{position:fixed;z-index:7;left:50%;top:44%;transform:translate(-50%,-50%);display:none;align-items:center;gap:12px;padding:12px 18px;border-radius:999px;background:rgba(12,12,12,.78);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.hint i{font-style:normal;color:var(--oak);font-size:18px;display:inline-block;animation:nudge 1.1s ease-in-out infinite}
+.hint i:first-child{animation-direction:reverse}
+@keyframes nudge{50%{transform:translateX(5px)}}
 .hint.off{opacity:0}
+.pan{position:fixed;z-index:4;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;border:1px solid var(--line);background:rgba(12,12,12,.6);color:#fff;font-size:20px;display:none;place-items:center;padding:0;transition:opacity .3s}
+.pan.l{left:10px}.pan.r{right:10px}
+.pan.off{opacity:0;pointer-events:none}
+@media (max-width:899px){.hint{display:flex}.pan{display:grid}}
+@media (prefers-reduced-motion:reduce){.hint i{animation:none}}
 
 /* ===== HP & tablet portrait ===== */
 @media (max-width:899px){
@@ -180,7 +188,6 @@ body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,
 <div class="stage" id="stage">
   <div class="blur" id="blur"></div>
   <div class="shade"></div>
-  <div class="hint glass off" id="hint">↔ Geser untuk lihat sekeliling</div>
 </div>
 
 <header class="top">
@@ -198,6 +205,9 @@ body.room .shade{background:linear-gradient(180deg,rgba(10,10,10,.55) 0,rgba(10,
   <div class="hacts"><button class="pill light" id="startTour">Mulai tur →</button><button class="pill glass infob">Info & harga</button></div>
 </section>
 
+<div class="hint off" id="hint" aria-hidden="true"><i>‹</i>Geser untuk lihat kiri & kanan<i>›</i></div>
+<button class="pan l off" id="panL" aria-label="Geser ke kiri">‹</button>
+<button class="pan r off" id="panR" aria-label="Geser ke kanan">›</button>
 <div class="scrim" id="scrim"></div>
 
 <aside class="sheet card" id="card" aria-label="Detail" aria-hidden="true">
@@ -403,7 +413,8 @@ function build(s){
     sp.append(b);
   });
   w.append(im, sp); v.append(w);
-  v.addEventListener('scroll', () => hint.classList.add('off'), { passive:true });
+  v.addEventListener('scroll', updatePan, { passive:true });
+  v.addEventListener('touchstart', () => { swiped = true; hint.classList.add('off'); }, { passive:true });
   return v;
 }
 function act(i){ const p = cur.spots[i]; p.go ? go(p.go) : openCard(i); }
@@ -420,7 +431,16 @@ function renderUI(s){
 }
 $('#startTour').addEventListener('click', () => go('teras'));
 
-let hinted = false;
+let swiped = false;
+const panL = $('#panL'), panR = $('#panR');
+function updatePan(){
+  if (!mq.matches || !view) { panL.classList.add('off'); panR.classList.add('off'); return; }
+  const max = view.scrollWidth - view.clientWidth;
+  panL.classList.toggle('off', max < 20 || view.scrollLeft < 12);
+  panR.classList.toggle('off', max < 20 || view.scrollLeft > max - 12);
+}
+panL.addEventListener('click', () => { swiped = true; view.scrollBy({ left: -view.clientWidth * .6, behavior:'smooth' }); });
+panR.addEventListener('click', () => { swiped = true; view.scrollBy({ left: view.clientWidth * .6, behavior:'smooth' }); });
 /* video: satu elemen per klip, disiapkan lebih dulu */
 const clips = {};
 function clipEl(u){
@@ -428,7 +448,7 @@ function clipEl(u){
   const v = document.createElement('video');
   v.className = 'tv'; v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', '');
   v.preload = 'auto'; v.src = u;
-  stage.insertBefore(v, hint);
+  stage.insertBefore(v, $('.shade').nextSibling);
   return clips[u] = v;
 }
 let skip = null;
@@ -469,8 +489,14 @@ async function go(id, first){
   renderUI(s);
   if (!first) history.replaceState(null, '', '#' + s.id);
   setTimeout(() => busy = false, first ? 0 : 450);
-  if (mq.matches && !hinted && view.firstChild.offsetWidth > view.clientWidth + 40) {
-    hinted = true; hint.classList.remove('off'); setTimeout(() => hint.classList.add('off'), 3500);
+  updatePan();
+  if (mq.matches && !swiped && view.scrollWidth > view.clientWidth + 40) {
+    // tunjukkan petunjuk + 'intip' geser kecil sampai pengunjung pernah menggeser sendiri
+    hint.classList.remove('off');
+    clearTimeout(go.ht); go.ht = setTimeout(() => hint.classList.add('off'), 2800);
+    const vv = view;
+    setTimeout(() => { if (!swiped && vv === view) vv.scrollBy({ left: 70, behavior:'smooth' }); }, 700);
+    setTimeout(() => { if (!swiped && vv === view) vv.scrollBy({ left: -70, behavior:'smooth' }); }, 1400);
   }
   // siapkan foto + klip ruang tujuan setelah ruang ini tampil
   setTimeout(() => s.spots.filter(p => p.go).forEach(p => {
@@ -536,7 +562,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp' || e.key === 'ArrowRight') go(TABS[(i + 1) % TABS.length].id);
   if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') go(TABS[(i - 1 + TABS.length) % TABS.length].id);
 });
-const ro = new ResizeObserver(() => { if (view && cur) layout(view, cur, false); });
+const ro = new ResizeObserver(() => { if (view && cur) { layout(view, cur, false); updatePan(); } });
 ro.observe(stage);
 mq.addEventListener('change', () => { if (view && cur) { layout(view, cur, true); closeAll(); } });
 window.addEventListener('hashchange', () => go(location.hash.slice(1)));
